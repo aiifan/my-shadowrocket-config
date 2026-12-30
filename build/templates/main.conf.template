@@ -41,16 +41,12 @@ skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local, *.ho
 tun-excluded-routes = 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32, 239.255.255.250/32
 # DNS 分工: 直连域名走系统 DNS（dns-direct-system，见下）——连家庭 WiFi 时用局域网 DNS，
 #   内网域名才能解析到内网地址；蜂窝/其他 WiFi 则用 DHCP 下发的 DNS。
-#   dns-server 只剩节点域名解析等非直连用途，改用 Cloudflare DoH，不再用国内公共 DNS；
-#   写 IP 形式的 DoH 免得解析 DoH 域名本身还要先有 DNS。#proxy 表示这份 DoH 查询
-#   经默认节点转发（DNS-over-PROXY），避免本地直连 1.1.1.1 被干扰/阻断；
-#   代理类域名本身仍由代理服务器远端解析，不经过这里。
-dns-server = https://1.1.1.1/dns-query#proxy
-# 节点域名固定用 Cloudflare DoH 解析（不设置时默认跟 dns-server，写明防以后改 dns-server 时被带偏）
-proxy-dns-server = https://1.1.1.1/dns-query
-# 备用DNS。覆写 DNS 查询失败或超过2秒时回退；同样用 Cloudflare（1.0.0.1），不再回退系统/国内 DNS。
-#   这里故意不加 #proxy：节点连不上时它还能本地直连救急（解析节点域名等）。
-fallback-dns-server = https://1.0.0.1/dns-query
+#   代理类域名由节点远端解析，不经过本地；dns-server 只剩节点域名解析等少量本地用途，
+#   必须本地直连可达——家宽实测 1.1.1.1 / 1.0.0.1 的 DoH 全部超时、53 端口被污染，
+#   Cloudflare 方案不可用，用国内 DoH 优先 + 明文兜底（与最初版本一致）。
+dns-server = https://doh.pub/dns-query, https://dns.alidns.com/dns-query, 223.5.5.5, 119.29.29.29
+# 备用DNS。覆写 DNS 查询失败或超过2秒时回退；system 表示回退到系统 DNS。
+fallback-dns-server = system
 # DNS 劫持：App 硬编码 8.8.8.8/8.8.4.4 发的查询会被接管进上面的 DNS 分工，
 #   否则这类查询绕过规则、直连域名和代理域名都分不清。
 hijack-dns = 8.8.8.8:53, 8.8.4.4:53

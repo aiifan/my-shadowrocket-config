@@ -51,13 +51,13 @@ proxy.module           bucket     OK         28248
 reject.module          bucket     OK        213856
     adguard   域名=211926 规则=0 丢弃关键词=0 跳过=2233
         https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_15_DnsFilter/filter.txt
-        sha1 0f246e854fdc
+        sha1 f771648453c4
     plain     域名=3572 规则=0 丢弃关键词=0 跳过=0
         https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0
         sha1 dadc9fbf3b69
     手工规则 0 条（源: build/buckets/reject.py）
 
-main.conf              conf       OK            90
+main.conf              conf       OK            86
 
 ---- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，仅 me.list 允许） ----
     proxy.module: 7
