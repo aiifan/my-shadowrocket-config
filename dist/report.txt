@@ -3,17 +3,7 @@
 说明: 本文件不含时间戳，上游无变化时重复构建逐字节相同。
 
 ---- 产物清单 ----
-direct.module          bucket     OK        108665
-    v2fly     域名=0 规则=108476 丢弃关键词=0 跳过=91
-        https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/direct-list.txt
-        sha1 5fd20944933d
-    v2fly     域名=0 规则=165 丢弃关键词=0 跳过=0
-        https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/apple-cn.txt
-        sha1 f7857c840792
-    surge     域名=0 规则=33 丢弃关键词=0 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/WeChat/WeChat.list
-        sha1 1f3644d84778
-    手工规则 0 条（源: build/buckets/direct.py）
+direct.module          bucket     FAIL           0
 
 ios.module             bucket     OK             5
     手工规则 5 条（源: build/buckets/ios.py）
@@ -21,205 +11,37 @@ ios.module             bucket     OK             5
 me.module              bucket     OK             3
     源: build/buckets/me.py（透传桶，无上游）
 
-proxy.module           bucket     OK         28248
-    v2fly     域名=0 规则=26828 丢弃关键词=0 跳过=386
-        https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/proxy-list.txt
-        sha1 d48c08b40027
-    surge     域名=0 规则=34 丢弃关键词=1 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/OpenAI/OpenAI.list
-        sha1 1d0d434939f0
-    surge     域名=0 规则=3 丢弃关键词=0 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Anthropic/Anthropic.list
-        sha1 339ecadc134d
-    surge     域名=0 规则=1153 丢弃关键词=4 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Netflix/Netflix.list
-        sha1 36716ee8159e
-    surge     域名=0 规则=189 丢弃关键词=1 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/YouTube/YouTube.list
-        sha1 f18b6211fe82
-    surge     域名=0 规则=173 丢弃关键词=0 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Disney/Disney.list
-        sha1 6825b2e0629b
-    surge     域名=0 规则=39 丢弃关键词=1 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Telegram/Telegram.list
-        sha1 1141541e38b0
-    bm_domain 域名=0 规则=1559 丢弃关键词=0 跳过=0
-        https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple_Domain.list
-        sha1 76d13e39d5be
-    手工规则 0 条（源: build/buckets/proxy.py）
+proxy.module           bucket     FAIL           0
 
-reject.module          bucket     OK        213856
-    adguard   域名=211926 规则=0 丢弃关键词=0 跳过=2233
-        https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_15_DnsFilter/filter.txt
-        sha1 0f246e854fdc
-    plain     域名=3572 规则=0 丢弃关键词=0 跳过=0
-        https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0
-        sha1 dadc9fbf3b69
-    手工规则 0 条（源: build/buckets/reject.py）
+reject.module          bucket     FAIL           0
 
-main.conf              conf       OK            86
-
----- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，仅 me.list 允许） ----
-    proxy.module: 7
+main.conf              conf       OK            87
 
 ---- 交集冲突（只报告，处置见 conf 优先级与 me.list 覆盖） ----
-### REJECT ∩ DIRECT（按模块顺序将以 REJECT 拦截，预期为国内广告统计域名）: 355 条
-    - 003store.com
-    - 165tchuang.com
-    - 1l1.cc
-    - 1o057bolbb.com
-    - 25662zubo23739.com
-    - 3337723.com
-    - 360ads.com
-    - 365dmp.com
-    - 37rk0rihje.com
-    - 3p8801.co
-    - 50bang.org
-    - 51.la
-    - 518ad.com
-    - 54kefu.net
-    - 55726zubo56686.com
-    - 57573zubo36833.com
-    - 595image.com
-    - 5enhjla7z.com
-    - 609999.xyz
-    - 644446.com
-    - 68287zubo85737.com
-    - 6fm4dcpj31.com
-    - 73336zubo25326.com
-    - 88362zubo95838.com
-    - 8k69vb6421.com
-    - 93692zubo66936.com
-    - 96382zubo66756.com
-    - a.youdao.com
-    - acobt.tech
-    - ad.intl.xiaomi.com
-    - ad.tencentmusic.com
-    - ad.xiaomi.com
-    - ad7.com
-    - adash-emas.cn-hangzhou.aliyuncs.com
-    - adash.m.taobao.com
-    - adash.man.aliyuncs.com
-    - adashx.m.taobao.com
-    - adashx4ae.ut.taobao.com
-    - adkwai.com
-    - ads-union.jd.com
-    - ads.sohu.com
-    - adsame.com
-    - adslot.uc.cn
-    - adsmogo.com
-    - adsmogo.mobi
-    - adsmogo.net
-    - adstats.tencentmusic.com
-    - adv-sv-show.focus.cn
-    - adv-sv-stat.focus.cn
-    - adv.sec.intl.miui.com
-    ...（仅列前 50）
+### REJECT ∩ DIRECT（按模块顺序将以 REJECT 拦截，预期为国内广告统计域名）: 0 条
 
-### REJECT ∩ PROXY（将对代理域名生效拦截，预期为国外广告域名）: 190 条
-    - 0emm.com
-    - 2mdn-cn.net
-    - 2mdn.net
-    - 2o7.net
-    - 52av.be
-    - a.mts.ru
-    - addthis.com
-    - addthisedge.com
-    - adfox.yandex.ru
-    - admeld.com
-    - admob-cn.com
-    - admob.com
-    - adobetag.com
-    - ads-pixiv.net
-    - ads-twitter.com
-    - ads.tiktok.com
-    - ads.yahoo.com
-    - ads.youtube.com
-    - adsensecustomsearchads.com
-    - adservice.google.com
-    - adtrafficquality.google
-    - adult3dcomics.com
-    - adultblogtoplist.com
-    - akstat.io
-    - alt-ad.mail.ru
-    - amazon-adsystem.com
-    - an.yandex.ru
-    - analytics-sg.tiktok.com
-    - analytics.cloud.unity3d.com
-    - analytics.facebook.com
-    - analytics.tiktok.com
-    - api-adservices.apple.com
-    - app-ads-services.com
-    - app-analytics-services.com
-    - app-measurement.com
-    - appmetrica.yandex.com
-    - appmetrica.yandex.net
-    - apptracer.ru
-    - apture.com
-    - area51.to
-    - asextube.net
-    - awempire.com
-    - awstrack.me
-    - bbc-reporting-api.app
-    - bimbim.com
-    - bizographics.com
-    - bluekai.com
-    - bluffyporn.com
-    - bronto.com
-    - browser-intake-datadoghq.com
-    ...（仅列前 50）
+### REJECT ∩ PROXY（将对代理域名生效拦截，预期为国外广告域名）: 0 条
 
-### DIRECT ∩ PROXY（两边都收录，direct 模块在前为先；预期为灰色双收录）: 109 条
-    - 91cy.app
-    - 99thz.com
-    - aa77kk.com
-    - acs.org
-    - age.tv
-    - agedm.app
-    - agefans.com
-    - alibabacloud.com
-    - alicloud.com
-    - as.mr
-    - asmr.gay
-    - avstar4.com
-    - binancezh.kim
-    - binancezh.link
-    - calgoncarbon-china.com
-    - chinamule.com
-    - cnpmjs.org
-    - ctyun.online
-    - cxacg.com
-    - eilieili.cc
-    - fi11.com
-    - footseen.com
-    - furrybar.com
-    - futu5.com
-    - futuau.com
-    - futuesop.com
-    - futufin.com
-    - futuhn.com
-    - futuniuniu.com
-    - futunn.com
-    - futustatic.com
-    - fututrade.com
-    - fututrustee.com
-    - galaxyappstore.com
-    - genshinimpact.com
-    - hechaji.com
-    - honkaiimpact3.com
-    - honkaistarrail.com
-    - hotcoin.com
-    - hoyo.link
-    - hoyoverse.com
-    - hpstore-china.com
-    - hshsxkj.com
-    - huati.cc
-    - iadsdk.apple.com
-    - igkbroker.com
-    - inshotapp.com
-    - itigergrowth.com
-    - itigergrowtha.com
-    - itigerup.com
-    ...（仅列前 50）
+### DIRECT ∩ PROXY（两边都收录，direct 模块在前为先；预期为灰色双收录）: 0 条
+
+---- 告警 ----
+  [W] [proxy.module] 上游不可达: offline 模式且本地无缓存（可选输入，跳过）
+  [W] [proxy.module] 上游不可达: offline 模式且本地无缓存（可选输入，跳过）
+  [W] [reject.module] 上游不可达: offline 模式且本地无缓存（可选输入，跳过）
+
+---- 失败 ----
+  [F] [direct.module] 上游不可达: offline 模式且本地无缓存
+  [F] [direct.module] 上游不可达: offline 模式且本地无缓存
+  [F] [direct.module] 上游不可达: offline 模式且本地无缓存
+  [F] [proxy.module] 上游不可达: offline 模式且本地无缓存
+  [F] [proxy.module] 上游不可达: offline 模式且本地无缓存
+  [F] [proxy.module] 上游不可达: offline 模式且本地无缓存
+  [F] [proxy.module] 上游不可达: offline 模式且本地无缓存
+  [F] [proxy.module] 上游不可达: offline 模式且本地无缓存
+  [F] [proxy.module] 上游不可达: offline 模式且本地无缓存
+  [F] [reject.module] 上游不可达: offline 模式且本地无缓存
+  [F] [main.conf] 引用的产物未生成: reject.module
+  [F] [main.conf] 引用的产物未生成: direct.module
+  [F] [main.conf] 引用的产物未生成: proxy.module
 
 规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 头部注释。
