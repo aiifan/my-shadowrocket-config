@@ -21,10 +21,10 @@ ios.module             bucket     OK             5
 me.module              bucket     OK             3
     源: build/buckets/me.py（透传桶，无上游）
 
-proxy.module           bucket     OK         28248
-    v2fly     域名=0 规则=26828 丢弃关键词=0 跳过=386
+proxy.module           bucket     OK         28254
+    v2fly     域名=0 规则=26834 丢弃关键词=0 跳过=386
         https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/proxy-list.txt
-        sha1 d48c08b40027
+        sha1 83bdd0efcf3d
     surge     域名=0 规则=34 丢弃关键词=1 跳过=0
         https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/OpenAI/OpenAI.list
         sha1 1d0d434939f0
@@ -48,10 +48,10 @@ proxy.module           bucket     OK         28248
         sha1 76d13e39d5be
     手工规则 0 条（源: build/buckets/proxy.py）
 
-reject.module          bucket     OK        213856
-    adguard   域名=211926 规则=0 丢弃关键词=0 跳过=2233
+reject.module          bucket     OK        214219
+    adguard   域名=212289 规则=0 丢弃关键词=0 跳过=2233
         https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_15_DnsFilter/filter.txt
-        sha1 0f246e854fdc
+        sha1 3b2d589e0610
     plain     域名=3572 规则=0 丢弃关键词=0 跳过=0
         https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0
         sha1 dadc9fbf3b69
@@ -169,7 +169,7 @@ main.conf              conf       OK            87
     - browser-intake-datadoghq.com
     ...（仅列前 50）
 
-### DIRECT ∩ PROXY（两边都收录，direct 模块在前为先；预期为灰色双收录）: 109 条
+### DIRECT ∩ PROXY（两边都收录，direct 模块在前为先；预期为灰色双收录）: 110 条
     - 91cy.app
     - 99thz.com
     - aa77kk.com
