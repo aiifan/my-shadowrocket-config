@@ -3,7 +3,7 @@
 说明: 本文件不含时间戳，上游无变化时重复构建逐字节相同。
 
 ---- 产物清单 ----
-direct.module          bucket     OK        108717
+direct.module          bucket     OK        108719
     v2fly     域名=0 规则=108523 丢弃关键词=0 跳过=91
         https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/direct-list.txt
         sha1 3ab45fc6fc50
@@ -13,7 +13,7 @@ direct.module          bucket     OK        108717
     surge     域名=0 规则=33 丢弃关键词=0 跳过=0
         https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/WeChat/WeChat.list
         sha1 1f3644d84778
-    手工规则 5 条（源: build/lists/direct.list）
+    手工规则 7 条（源: build/lists/direct.list）
 
 ios.module             bucket     OK             5
     手工规则 5 条（源: build/buckets/ios.py）

@@ -1,5 +1,5 @@
 #!name=国内直连
-#!desc=自动聚合 | 策略 DIRECT | 规则 108717 条 | 更新 2027-01-01 | 明细见 dist/report.txt
+#!desc=自动聚合 | 策略 DIRECT | 规则 108719 条 | 更新 2027-01-01 | 明细见 dist/report.txt
 #!category=分流
 
 [Rule]
@@ -2318,6 +2318,7 @@ DOMAIN-SUFFIX,188pi.com,DIRECT
 DOMAIN-SUFFIX,188soft.com,DIRECT
 DOMAIN-SUFFIX,188wan.com,DIRECT
 DOMAIN-SUFFIX,188yd.com,DIRECT
+DOMAIN-SUFFIX,189.cn,DIRECT
 DOMAIN-SUFFIX,189002.com,DIRECT
 DOMAIN-SUFFIX,1892139.com,DIRECT
 DOMAIN-SUFFIX,18927710.com,DIRECT
@@ -85292,6 +85293,7 @@ DOMAIN-SUFFIX,tekshanghai.com,DIRECT
 DOMAIN-SUFFIX,tel01.com,DIRECT
 DOMAIN-SUFFIX,telaideyouxue.com,DIRECT
 DOMAIN-SUFFIX,teld.net,DIRECT
+DOMAIN-SUFFIX,teleai.com.cn,DIRECT
 DOMAIN-SUFFIX,telecomhb.com,DIRECT
 DOMAIN-SUFFIX,telecomhr.com,DIRECT
 DOMAIN-SUFFIX,telecomjs.com,DIRECT
