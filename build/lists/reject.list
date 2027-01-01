@@ -1,0 +1,5 @@
+# 手工拦截域名清单（reject 桶，策略自动补 REJECT）
+# 每行一个域名，后缀语义 -> DOMAIN-SUFFIX,域名,REJECT
+# 带 # 的行是说明，会随构建内联进 reject.module
+# 示例（删掉行首 # 即生效）:
+# ads.example.com

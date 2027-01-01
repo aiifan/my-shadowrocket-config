@@ -3,28 +3,25 @@
 说明: 本文件不含时间戳，上游无变化时重复构建逐字节相同。
 
 ---- 产物清单 ----
-direct.module          bucket     OK        108665
-    v2fly     域名=0 规则=108476 丢弃关键词=0 跳过=91
+direct.module          bucket     OK        108715
+    v2fly     域名=0 规则=108523 丢弃关键词=0 跳过=91
         https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/direct-list.txt
-        sha1 5fd20944933d
+        sha1 3ab45fc6fc50
     v2fly     域名=0 规则=165 丢弃关键词=0 跳过=0
         https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/apple-cn.txt
         sha1 f7857c840792
     surge     域名=0 规则=33 丢弃关键词=0 跳过=0
         https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/WeChat/WeChat.list
         sha1 1f3644d84778
-    手工规则 0 条（源: build/buckets/direct.py）
+    手工规则 3 条（源: build/lists/direct.list）
 
 ios.module             bucket     OK             5
     手工规则 5 条（源: build/buckets/ios.py）
 
-me.module              bucket     OK             3
-    源: build/buckets/me.py（透传桶，无上游）
-
-proxy.module           bucket     OK         28254
-    v2fly     域名=0 规则=26834 丢弃关键词=0 跳过=386
+proxy.module           bucket     OK         28255
+    v2fly     域名=0 规则=26835 丢弃关键词=0 跳过=386
         https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/proxy-list.txt
-        sha1 83bdd0efcf3d
+        sha1 26b77468a8bf
     surge     域名=0 规则=34 丢弃关键词=1 跳过=0
         https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/OpenAI/OpenAI.list
         sha1 1d0d434939f0
@@ -46,24 +43,24 @@ proxy.module           bucket     OK         28254
     bm_domain 域名=0 规则=1559 丢弃关键词=0 跳过=0
         https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple_Domain.list
         sha1 76d13e39d5be
-    手工规则 0 条（源: build/buckets/proxy.py）
+    手工规则 0 条（源: build/lists/proxy.list）
 
-reject.module          bucket     OK        214219
-    adguard   域名=212289 规则=0 丢弃关键词=0 跳过=2233
+reject.module          bucket     OK        214502
+    adguard   域名=212572 规则=0 丢弃关键词=0 跳过=2233
         https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_15_DnsFilter/filter.txt
-        sha1 3b2d589e0610
+        sha1 2782c4e69b0b
     plain     域名=3572 规则=0 丢弃关键词=0 跳过=0
         https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0
         sha1 dadc9fbf3b69
-    手工规则 0 条（源: build/buckets/reject.py）
+    手工规则 0 条（源: build/lists/reject.list）
 
 main.conf              conf       OK            87
 
----- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，仅 me.list 允许） ----
+---- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，防误杀；需要关键词规则请在 build/lists/ 手写） ----
     proxy.module: 7
 
----- 交集冲突（只报告，处置见 conf 优先级与 me.list 覆盖） ----
-### REJECT ∩ DIRECT（按模块顺序将以 REJECT 拦截，预期为国内广告统计域名）: 355 条
+---- 交集冲突（只报告，处置见模块顺序与 build/lists/ 手工覆盖） ----
+### REJECT ∩ DIRECT（按模块顺序将以 REJECT 拦截，预期为国内广告统计域名）: 358 条
     - 003store.com
     - 165tchuang.com
     - 1l1.cc
@@ -169,7 +166,7 @@ main.conf              conf       OK            87
     - browser-intake-datadoghq.com
     ...（仅列前 50）
 
-### DIRECT ∩ PROXY（两边都收录，direct 模块在前为先；预期为灰色双收录）: 110 条
+### DIRECT ∩ PROXY（两边都收录，direct 模块在前为先；预期为灰色双收录）: 111 条
     - 91cy.app
     - 99thz.com
     - aa77kk.com
@@ -221,5 +218,8 @@ main.conf              conf       OK            87
     - itigergrowtha.com
     - itigerup.com
     ...（仅列前 50）
+
+---- 告警 ----
+  [W] 已清理残留产物: me.module
 
 规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 头部注释。

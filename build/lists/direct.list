@@ -1,0 +1,9 @@
+# 手工直连域名清单（direct 桶，策略自动补 DIRECT）
+# 每行一个域名，后缀语义 -> DOMAIN-SUFFIX,域名,DIRECT
+# 带 # 的行是说明，会随构建内联进 direct.module
+# 也支持带类型规则行，如: IP-CIDR,1.2.3.0/24,no-resolve
+aiifan.pp.ua
+aiifan.dpdns.org
+yamu.com
+esurfingcloud.cn
+alihao.cc.cd

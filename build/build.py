@@ -16,7 +16,8 @@
   2. 确定性输出: 内容排序 + 不写时间戳，上游无变化时重复构建逐字节相同，
      CI 不产生空提交。
   3. 防线: 每个产物有条数区间（config.py guards），越界即失败；
-     自动源的 DOMAIN-KEYWORD 规则一律丢弃（关键词规则只允许写在 src/rules/me.list）。
+     自动源的 DOMAIN-KEYWORD 规则一律丢弃（防误杀），关键词规则只能
+     手写进 build/lists/ 对应清单。
   4. 冲突只报告不静默解决（report.txt），处置归属用户。
 """
 
@@ -183,7 +184,7 @@ def parse_surge(text):
 
     - 允许行尾带策略字段（如 ``DOMAIN-SUFFIX,x,PROXY``），自动剥掉
     - ``IP-CIDR`` 里的 v6 地址规范化为 ``IP-CIDR6``（blackmatrix7 混用）
-    - DOMAIN-KEYWORD 一律丢弃只计数（铁律: 关键词规则只进 me.list）
+    - DOMAIN-KEYWORD 一律丢弃只计数（铁律: 自动源关键词规则防误杀）
     """
     rules, keyword, skipped = set(), 0, 0
     for raw in text.splitlines():
@@ -263,104 +264,9 @@ def url_for(filename):
         config.REPO, config.BRANCH, filename)
 
 
-def script_url_for(filename):
-    """js 脚本的运行时下载地址（script-path 用）。
-
-    独立于 URL_SCHEME: 脚本是 MITM 命中瞬间实时拉取的依赖，
-    jsdelivr 抽风会导致静默加载失败，固定走 raw（代理此时必然在线）。
-    SCRIPT_URL_SCHEME = "jsdelivr" 可回退跟全局一致。
-    """
-    if getattr(config, "SCRIPT_URL_SCHEME", "raw") == "jsdelivr":
-        return url_for(filename)
-    return "https://raw.githubusercontent.com/%s/%s/dist/%s" % (
-        config.REPO, config.BRANCH, filename)
-
-
 # --------------------------------------------------------------------------
-# 产物实现
+# 三桶解析与产物
 # --------------------------------------------------------------------------
-
-def build_artifact(art, offline):
-    """预取所有输入；缺必选输入返回 None（可选输入缺失只告警）。"""
-    ok = []
-    for inp in art["inputs"]:
-        try:
-            text = fetch(inp["url"], offline)
-        except FetchError as exc:
-            msg = "[%s] 上游不可达: %s" % (art["file"], exc)
-            if inp.get("optional"):
-                WARNINGS.append(msg + "（可选输入，跳过）")
-            elif art.get("optional"):
-                WARNINGS.append(msg + "（可选产物，整体跳过）")
-            else:
-                FAILURES.append(msg)
-            continue
-        ok.append((inp, text))
-    fetched_ok = [i for i, _t in ok]
-    missing_required = [i for i in art["inputs"]
-                        if not i.get("optional") and i not in fetched_ok]
-    if missing_required:
-        return None
-    merged = dict(art)
-    merged["_inputs"] = ok
-    return merged
-
-
-def realize_raw(art):
-    inp, text = art["_inputs"][0]
-    for token in art.get("must_contain", []):
-        if token not in text:
-            FAILURES.append("[%s] 内容缺少特征 %r，上游疑似变更" % (art["file"], token))
-            return None
-    return text
-
-
-def parse_mitm_hostnames(text):
-    """提取模块文本 [MITM] 段的 hostname 域名列表（纯函数，selftest 覆盖）。
-
-    支持 "hostname = %APPEND% a, b" 与 "hostname = a, b" 两种写法。
-    返回域名串（', ' 分隔）；无 [MITM] 段时返回 ""。
-    """
-    in_mitm = False
-    for line in text.splitlines():
-        s = line.strip()
-        if s.startswith("["):
-            in_mitm = (s == "[MITM]")
-            continue
-        if in_mitm and s.lower().startswith("hostname"):
-            val = s.split("=", 1)[1].strip()
-            if val.startswith("%APPEND%"):
-                val = val[len("%APPEND%"):].strip()
-            domains = [d.strip() for d in val.split(",") if d.strip()]
-            return ", ".join(domains)
-    return ""
-
-
-def realize_module(art, emitted):
-    inp, text = art["_inputs"][0]
-    target = art.get("rewrite_to", "")
-    hits = 0
-    if art.get("rewrite_js"):
-        pat = re.compile(art["rewrite_js"])
-        hits = len(pat.findall(text))
-        text = pat.sub(script_url_for(target), text)
-        if hits == 0:
-            WARNINGS.append("[%s] rewrite 正则未命中任何 js 地址，模块仍指向上游" % art["file"])
-    for token in art.get("must_contain", []):
-        if token not in text:
-            FAILURES.append("[%s] 内容缺少特征 %r，模板疑似变更需人工检查" % (art["file"], token))
-            return None
-    if art.get("rewrite_js") and target not in emitted:
-        if art.get("optional"):
-            WARNINGS.append("[%s] 依赖的 %s 未产出，本模块跳过（上游恢复后重跑即可）"
-                            % (art["file"], target))
-            return None
-        FAILURES.append("[%s] 依赖的 %s 未产出" % (art["file"], target))
-        return None
-    mitm = parse_mitm_hostnames(text)
-    if mitm:
-        MITM_MAP[art["file"]] = mitm
-    return text, {"hits": hits}
 
 
 def realize_gm_module(art):
@@ -502,12 +408,52 @@ _RULE_TYPES = {
 }
 
 
+LISTS_DIR = HERE / "lists"
+
+
+def _normalize_list(text):
+    """域名清单预处理（纯函数，selftest 覆盖）。
+
+    每行: 裸域名 / +.域名  -> DOMAIN-SUFFIX,域名（策略由桶自动补）
+          含逗号的行       -> 原样保留（带类型规则: 类型,值[,no-resolve|src]）
+          注释/空行        -> 原样保留（注释会内联进产物模块）
+    无效裸域名原样透传，由 parse_manual_rules 统一报格式错误。
+    """
+    out = []
+    for raw in text.splitlines():
+        s = raw.strip()
+        if not s or s.startswith("#") or "," in s:
+            out.append(raw.rstrip())
+            continue
+        d = s.lower()
+        if d.startswith("+."):
+            d = d[2:]
+        d = d.strip(".")
+        if _valid_domain(d):
+            out.append("DOMAIN-SUFFIX," + d)
+        else:
+            out.append(raw.rstrip())
+    return "\n".join(out)
+
+
+def load_rules_text(stem, filename):
+    """读取 build/lists/<filename> 为桶的手工规则文本。"""
+    path = LISTS_DIR / filename
+    if not path.is_file():
+        FAILURES.append("[桶 %s] 规则清单缺失: %s" % (stem, path))
+        return ""
+    return _normalize_list(path.read_text(encoding="utf-8"))
+
+
 def discover_buckets():
     """加载 buckets/*.py 为桶定义列表（文件名排序，确定性）。
 
-    桶文件字段: POLICY / TITLE / GUARDS / UPSTREAMS / RULES
-    POLICY=None 为透传桶（如 me.py）: 不拉上游，每行规则自带策略。
-    返回: [{file: <桶名>.module, policy, title, guards, upstreams, rules_text}]
+    桶文件字段: POLICY / TITLE / GUARDS / UPSTREAMS / RULES_FILE / RULES
+    RULES_FILE 指向 build/lists/ 下的域名清单（推荐，一桶一清单）；
+    RULES 为内联手工规则文本（保留兼容，两者可并存、一并合并）。
+    POLICY=None 为透传桶: 不拉上游，每行规则自带策略。
+    返回: [{file: <桶名>.module, policy, title, guards, upstreams,
+            rules_text, rules_src}]
     """
     buckets = []
     for path in sorted(BUCKETS_DIR.glob("*.py")):
@@ -520,13 +466,21 @@ def discover_buckets():
         except Exception as exc:  # noqa: BLE001
             FAILURES.append("[桶 %s] 加载失败: %s" % (path.name, exc))
             continue
+        rules_file = getattr(mod, "RULES_FILE", None)
+        text = ""
+        if rules_file:
+            text = load_rules_text(path.stem, rules_file)
+        inline = (getattr(mod, "RULES", "") or "").strip()
+        if inline:
+            text = (text + "\n" + inline) if text else inline
         buckets.append(dict(
             file=path.stem + ".module",
             policy=getattr(mod, "POLICY", None),
             title=getattr(mod, "TITLE", None) or path.stem,
             guards=getattr(mod, "GUARDS", None),
             upstreams=getattr(mod, "UPSTREAMS", []) or [],
-            rules_text=getattr(mod, "RULES", "") or "",
+            rules_text=text,
+            rules_src=("build/lists/" + rules_file) if rules_file else None,
         ))
     if not buckets:
         FAILURES.append("未发现任何桶文件（build/buckets/*.py）")
@@ -537,7 +491,7 @@ def parse_manual_rules(text, policy, origin):
     """解析桶内手工 RULES 文本 -> 带类型规则集（与上游规则同构）。
 
     gm 桶（policy 非 None）:  行格式 类型,值[,no-resolve|src]，策略自动=桶 POLICY；
-                              若显式写了策略必须等于桶 POLICY，否则提示改到 me 桶。
+                              若显式写了策略必须等于桶 POLICY，否则按冲突报错。
     透传桶（policy=None）:    行必须 类型,值,策略[,no-resolve|src]，策略自选。
     """
     rules = set()
@@ -577,7 +531,7 @@ def parse_manual_rules(text, policy, origin):
         if extra and extra[0] == policy:
             extra = extra[1:]
         elif extra:
-            FAILURES.append("[%s] 桶策略为 %s，想用 %s 请写到 me 桶: %r"
+            FAILURES.append("[%s] 桶策略为 %s，行内策略 %s 与之冲突，请移到对应策略桶的清单: %r"
                             % (origin, policy, extra[0], s))
             continue
         if extra:
@@ -604,18 +558,17 @@ def _comment_lines(text):
 results, rules_by_file = [], {}
 kw_drops = {}
 emitted = set()
-MITM_MAP = {}      # 模块名 -> MITM hostname 域名串（主配置 [MITM] 段引用）
 
 
 def build_bucket(b, offline):
     """构建单个桶 -> (status, count)。结果写入全局 results/rules_by_file/emitted。"""
     fname = b["file"]
     stats = []
-    manual = parse_manual_rules(b["rules_text"], b["policy"],
-                                "build/buckets/%s.py" % fname.split(".")[0])
+    origin = b.get("rules_src") or ("build/buckets/%s.py" % fname.split(".")[0])
+    manual = parse_manual_rules(b["rules_text"], b["policy"], origin)
 
     if b["policy"] is None:
-        # 透传桶（如 me.py）: 无上游，正文=原样手工行（含注释）
+        # 透传桶: 无上游，正文=原样手工行（含注释）
         updated = content_driven_date(fname, hashlib.sha256(
             b["rules_text"].encode("utf-8")).hexdigest())
         text = "\n".join([
@@ -631,8 +584,7 @@ def build_bucket(b, offline):
         rules_by_file[fname] = manual
         emitted.add(fname)
         results.append((fname, "bucket", "OK", len(manual),
-                        ["源: build/buckets/%s.py（透传桶，无上游）"
-                         % fname.split(".")[0]]))
+                        ["源: %s（透传桶，无上游）" % origin]))
         return "OK", len(manual)
 
     # gm 桶: 预取上游后与手工规则合并
@@ -667,8 +619,7 @@ def build_bucket(b, offline):
     rules_by_file[fname] = ({"DOMAIN-SUFFIX,%s" % d for d in dom}) | rul | manual
     emitted.add(fname)
     results.append((fname, "bucket", "OK", total,
-                    stats + ["手工规则 %d 条（源: build/buckets/%s.py）"
-                             % (len(manual), fname.split(".")[0])]))
+                    stats + ["手工规则 %d 条（源: %s）" % (len(manual), origin)]))
     return "OK", total
 
 
@@ -688,7 +639,6 @@ def _prefetch(inputs, fname, offline):
 
 
 _URL_TPL_RE = re.compile(r"\{\{URL::([^}\s]+)\}\}")
-_MITM_TPL_RE = re.compile(r"\{\{MITM::([^}\s]+)\}\}")
 
 
 def render_conf(available):
@@ -703,18 +653,8 @@ def render_conf(available):
             return "ABOUT:MISSING:" + fname
         return url_for(fname)
 
-    def repl_mitm(m):
-        fname = m.group(1)
-        val = MITM_MAP.get(fname, "")
-        if not val:
-            WARNINGS.append("[main.conf] %s 未提供 MITM 域名（上游缺失?），[MITM] 段将省略" % fname)
-        return val
-
     out = CONF_TPL.read_text(encoding="utf-8")
     out = _URL_TPL_RE.sub(repl, out)
-    out = _MITM_TPL_RE.sub(repl_mitm, out)
-    # 上游缺失时 hostname 为空 -> 整段删除，避免产出空 [MITM] 段
-    out = re.sub(r"\[MITM\](?:\n#[^\n]*)*\nhostname = \n(\n)?", "", out)
     leftovers = re.findall(r"\{\{[^}]*\}\}", out)
     if leftovers:
         FAILURES.append("[main.conf] 模板占位符未识别: %s" % leftovers)
@@ -780,10 +720,10 @@ def write_report(results, kw_drops, reject_domains, rules_by_file):
             lines.append("    " + s.replace("\n", "\n    "))
         lines.append("")
     if kw_drops:
-        lines.append("---- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，仅 me.list 允许） ----")
+        lines.append("---- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，防误杀；需要关键词规则请在 build/lists/ 手写） ----")
         lines += ["    %s: %d" % (k, v) for k, v in sorted(kw_drops.items())]
         lines.append("")
-    lines.append("---- 交集冲突（只报告，处置见 conf 优先级与 me.list 覆盖） ----")
+    lines.append("---- 交集冲突（只报告，处置见模块顺序与 build/lists/ 手工覆盖） ----")
     lines += conflict_lines(reject_domains, rules_by_file)
     if WARNINGS:
         lines.append("---- 告警 ----")
@@ -836,17 +776,12 @@ def selftest():
     assert "IP-ASN,20473,REJECT,no-resolve" in lines
     assert lines == sorted(lines[:2]) + lines[2:], "前两条应按域名排序"
 
-    # [MITM] hostname 提取：APPEND 与裸写两种格式 / 无段返回空
-    assert parse_mitm_hostnames(
-        "[Script]\nx = 1\n\n[MITM]\nhostname = %APPEND% a.com, b.cn\n"
-    ) == "a.com, b.cn"
-    assert parse_mitm_hostnames("[MITM]\nhostname = c.com\n") == "c.com"
-    assert parse_mitm_hostnames("[Rule]\nDOMAIN,x.com,DIRECT\n") == ""
-    # 空 hostname 时整段删除（含注释行）
-    stripped = re.sub(
-        r"\[MITM\](?:\n#[^\n]*)*\nhostname = \n(\n)?", "",
-        "[General]\nx = 1\n\n[MITM]\n# 注释\nhostname = \n\n[Rule]\ny = 2\n")
-    assert "[MITM]" not in stripped and "[General]" in stripped and "[Rule]" in stripped
+    # 域名清单预处理: 裸域名/+域名 -> DOMAIN-SUFFIX, 带逗号行原样, 注释保留
+    assert _normalize_list(
+        "# c\nexample.com\n+.QQ.com.\nDOMAIN,a.com\n"
+        "IP-CIDR,1.2.3.0/24,no-resolve\nbad line!\n"
+    ) == ("# c\nDOMAIN-SUFFIX,example.com\nDOMAIN-SUFFIX,qq.com\n"
+          "DOMAIN,a.com\nIP-CIDR,1.2.3.0/24,no-resolve\nbad line!")
 
     assert gm_module_text(
         dict(file="x.module", policy="DIRECT"), {"a.com"}, set()
@@ -892,7 +827,7 @@ def selftest():
     assert got == {"DOMAIN-SUFFIX,qq.com", "IP-CIDR,1.2.3.0/24,no-resolve",
                    "DOMAIN-SUFFIX,ok.com"}, got
     parse_manual_rules("DOMAIN-SUFFIX,x.com,PROXY\n", "DIRECT", "t-conflict")
-    assert any("写到 me 桶" in f for f in FAILURES), "冲突策略应报错"
+    assert any("冲突" in f for f in FAILURES), "冲突策略应报错"
     FAILURES.clear()
     got = parse_manual_rules(
         "DOMAIN-SUFFIX,netflix.com,PROXY\nIP-CIDR,9.9.9.0/24,REJECT,no-resolve\n",
@@ -942,7 +877,7 @@ def selftest():
     assert not _valid_domain("-a.com")
     assert not _valid_domain("a b.com")
 
-    print("selftest: 5 个解析器 + 内联展开/注释保留 + 手工规则解析 + 域名校验全部通过")
+    print("selftest: 5 个解析器 + 清单预处理 + 内联展开/注释保留 + 手工规则解析 + 域名校验全部通过")
 
 
 # --------------------------------------------------------------------------
@@ -973,37 +908,7 @@ def main(argv=None):
     for b in buckets:
         build_bucket(b, args.offline)
 
-    # 2) 特殊产物（spoofer 等，定义在 build/config.py）
-    for art in config.EXTRA_ARTIFACTS:
-        fname, kind = art["file"], art["kind"]
-        fetched = build_artifact(art, args.offline)
-        if fetched is None:
-            results.append((fname, kind, "SKIP", 0, []))
-            continue
-        if kind == "raw":
-            text = realize_raw(fetched)
-            if text is None:
-                results.append((fname, kind, "FAIL", 0, []))
-                continue
-            write_lf(DIST_DIR / fname, text)
-            emitted.add(fname)
-            results.append((fname, kind, "OK", len(text.splitlines()),
-                            ["按原样分发 %d 字节" % len(text.encode("utf-8"))]))
-        elif kind == "module":
-            ret = realize_module(fetched, emitted)
-            if ret is None:
-                results.append((fname, kind, "SKIP/FAIL", 0, []))
-                continue
-            text, meta = ret
-            write_lf(DIST_DIR / fname, text)
-            emitted.add(fname)
-            mod_stats = ["js 链接重写 %d 处 -> %s" % (meta["hits"],
-                                                      art.get("rewrite_to"))]
-            results.append((fname, kind, "OK", len(text.splitlines()), mod_stats))
-        else:
-            FAILURES.append("[%s] 未知产物类型 %s" % (fname, kind))
-
-    # 3) 桶生成了但模板没引用 -> 提醒补 {{URL::新桶.module}}
+    # 2) 桶生成了但模板没引用 -> 提醒补 {{URL::新桶.module}}
     if CONF_TPL.exists():
         referenced = set(_URL_TPL_RE.findall(CONF_TPL.read_text(encoding="utf-8")))
         for b in buckets:
@@ -1012,7 +917,7 @@ def main(argv=None):
                                 "请在 build/templates/main.conf.template 补 %s"
                                 % (b["file"], "{{URL::" + b["file"] + "}}"))
 
-    # 4) 主配置
+    # 3) 主配置
     conf = render_conf(emitted | {"main.conf"})
     if conf is not None:
         write_lf(DIST_DIR / "main.conf", conf)

@@ -1,0 +1,5 @@
+# 手工代理域名清单（proxy 桶，策略自动补 PROXY）
+# 每行一个域名，后缀语义 -> DOMAIN-SUFFIX,域名,PROXY
+# 带 # 的行是说明，会随构建内联进 proxy.module
+# 示例（删掉行首 # 即生效）:
+# example.dev

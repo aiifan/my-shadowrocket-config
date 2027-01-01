@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # ================= 直连桶（国内） =================
-# 产物: dist/direct.module，小火箭里装在 me/reject 之后
+# 产物: dist/direct.module，小火箭里装在 reject/ios 之后
 # ------------------------------------------------------------------
 # POLICY    本桶所有规则的最终策略：DIRECT
 # UPSTREAMS 自动规则源；parser 可选:
@@ -10,8 +10,9 @@
 #             plain    每行一个域名的纯文本（后缀语义）
 #             adguard  adblock 语法（DNS filter，仅拒桶适用）
 #           optional=True 的源挂了只告警，不影响其他源
-# RULES     你的补充规则，格式: 类型,值[,no-resolve|src]
-#           （策略自动补成 POLICY；想让某域名走别的策略写进 me.py）
+# RULES_FILE 你的手工域名清单（build/lists/ 下文件名）:
+#           每行一个域名(后缀语义，自动补 DOMAIN-SUFFIX)；也可写带类型
+#           规则行 "类型,值[,no-resolve|src]"，策略自动=本桶 POLICY
 # GUARDS    条数防线(下限,上限)：防上游改版产出空/残缺模块
 #          （总条数=上游条数+RULES 条数，越界构建失败）
 # ==================================================================
@@ -32,7 +33,4 @@ UPSTREAMS = [
          parser="surge"),
 ]
 
-RULES = """
-# 在此追加手工直连规则，示例:
-# DOMAIN-SUFFIX,yourcompany.cn
-"""
+RULES_FILE = "direct.list"

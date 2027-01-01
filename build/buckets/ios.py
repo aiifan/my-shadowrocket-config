@@ -4,7 +4,7 @@
 # 由 push.py 更名并并入 iCloud 主域；旧 dist/push.module 会被构建自动清理，
 # 小火箭里需删除旧 push 模块、改添加 .../dist/ios.module（位置不变，direct 前）
 # ------------------------------------------------------------------
-# 为什么合成一桶（而不是 me.py 或 push/icloud 各一桶）:
+# 为什么合成一桶（而不是 push/icloud 各一桶）:
 #   两者都是"iOS 系统级通道走代理"(POLICY=PROXY) 且都要求排在 direct 前:
 #   - APNs: 防 apple-cn 源把 init-*.push-apple.com 精确域劫成直连
 #   - iCloud: proxy 桶的 Apple 全域名表(上游)其实已含 icloud.com 等主域

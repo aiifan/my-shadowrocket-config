@@ -31,7 +31,4 @@ UPSTREAMS = [
          parser="bm_domain"),
 ]
 
-RULES = """
-# 在此追加手工代理规则，示例:
-# DOMAIN-SUFFIX,example.dev
-"""
+RULES_FILE = "proxy.list"
