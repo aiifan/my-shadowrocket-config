@@ -45,10 +45,10 @@ proxy.module           bucket     OK         28255
         sha1 76d13e39d5be
     手工规则 0 条（源: build/lists/proxy.list）
 
-reject.module          bucket     OK        214541
-    adguard   域名=212611 规则=0 丢弃关键词=0 跳过=2233
+reject.module          bucket     OK        214609
+    adguard   域名=212679 规则=0 丢弃关键词=0 跳过=2233
         https://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/master/filters/filter_15_DnsFilter/filter.txt
-        sha1 576013a4296e
+        sha1 ca6660a4dcc1
     plain     域名=3572 规则=0 丢弃关键词=0 跳过=0
         https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0
         sha1 dadc9fbf3b69
