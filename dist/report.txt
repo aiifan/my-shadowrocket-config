@@ -54,7 +54,7 @@ reject.module          bucket     OK        214502
         sha1 dadc9fbf3b69
     手工规则 0 条（源: build/lists/reject.list）
 
-main.conf              conf       OK            88
+main.conf              conf       OK            91
 
 main-whitelist.conf    conf       OK            86
 

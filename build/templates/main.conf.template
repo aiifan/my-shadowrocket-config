@@ -79,10 +79,13 @@ IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
 IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
 IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
 # ---------- 兜底: 模块都没命中的流量 ----------
-# 国内 IP 直连（只判 IP 流量；no-resolve 让域名请求跳过本地解析，
-#   未命中域名直接落到 FINAL 走代理、由代理服务器远端解析，不在本地查一遍）
-#   代价: 直连列表外的国内域名不再靠 GEOIP 判直连，会走代理。
-GEOIP,CN,DIRECT,no-resolve
+# 国内 IP 直连（去掉 no-resolve）：未命中任何模块的域名会先本地解析，
+#   解析出国内 IP 则按 GEOIP 判直连——直连清单外的国内域名也能救回来
+#   （客户门户、政务、企业站等公共清单不收的域名不再被误送代理）。
+#   未命中（国外 IP/解析失败）落到 FINAL 走代理，外网站不受影响。
+#   代价: 每个未命中域名多一次本地 DNS 查询；国内 DoH 无法解析的
+#   被墙域名若解析失败仍走代理，行为不变。
+GEOIP,CN,DIRECT
 # FINAL 不加 force-remote-dns：那是 Surge 的规则参数，小火箭手册里没有；
 #   小火箭代理类域名默认就由代理服务器远端解析，加了至多被忽略、至多编译报错。
 FINAL,PROXY
