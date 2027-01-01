@@ -1,5 +1,5 @@
 #!name=国内直连
-#!desc=自动聚合 | 策略 DIRECT | 规则 108715 条 | 更新 2027-01-01 | 明细见 dist/report.txt
+#!desc=自动聚合 | 策略 DIRECT | 规则 108717 条 | 更新 2027-01-01 | 明细见 dist/report.txt
 #!category=分流
 
 [Rule]
@@ -7,7 +7,6 @@
 # 每行一个域名，后缀语义 -> DOMAIN-SUFFIX,域名,DIRECT
 # 带 # 的行是说明，会随构建内联进 direct.module
 # 也支持带类型规则行，如: IP-CIDR,1.2.3.0/24,no-resolve
-# （原 me 桶的自用域名迁移至此）
 DOMAIN,a1.mzstatic.com,DIRECT
 DOMAIN,a2.mzstatic.com,DIRECT
 DOMAIN,a3.mzstatic.com,DIRECT
@@ -10507,6 +10506,7 @@ DOMAIN-SUFFIX,aligaofang.com,DIRECT
 DOMAIN-SUFFIX,aligenie.com,DIRECT
 DOMAIN-SUFFIX,aligfwaf.com,DIRECT
 DOMAIN-SUFFIX,alighting.com,DIRECT
+DOMAIN-SUFFIX,alihao.cc.cd,DIRECT
 DOMAIN-SUFFIX,alihd.net,DIRECT
 DOMAIN-SUFFIX,alihealth.hk,DIRECT
 DOMAIN-SUFFIX,alihh.com,DIRECT
@@ -31356,6 +31356,7 @@ DOMAIN-SUFFIX,esun88.com,DIRECT
 DOMAIN-SUFFIX,esune.com,DIRECT
 DOMAIN-SUFFIX,esunny.com,DIRECT
 DOMAIN-SUFFIX,esunresin.com,DIRECT
+DOMAIN-SUFFIX,esurfingcloud.cn,DIRECT
 DOMAIN-SUFFIX,esurging.com,DIRECT
 DOMAIN-SUFFIX,eswin.com,DIRECT
 DOMAIN-SUFFIX,eswincomputing.com,DIRECT

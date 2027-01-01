@@ -3,7 +3,7 @@
 说明: 本文件不含时间戳，上游无变化时重复构建逐字节相同。
 
 ---- 产物清单 ----
-direct.module          bucket     OK        108715
+direct.module          bucket     OK        108717
     v2fly     域名=0 规则=108523 丢弃关键词=0 跳过=91
         https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/direct-list.txt
         sha1 3ab45fc6fc50
@@ -13,7 +13,7 @@ direct.module          bucket     OK        108715
     surge     域名=0 规则=33 丢弃关键词=0 跳过=0
         https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/WeChat/WeChat.list
         sha1 1f3644d84778
-    手工规则 3 条（源: build/lists/direct.list）
+    手工规则 5 条（源: build/lists/direct.list）
 
 ios.module             bucket     OK             5
     手工规则 5 条（源: build/buckets/ios.py）
@@ -218,8 +218,5 @@ main.conf              conf       OK            87
     - itigergrowtha.com
     - itigerup.com
     ...（仅列前 50）
-
----- 告警 ----
-  [W] 已清理残留产物: me.module
 
 规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 头部注释。
