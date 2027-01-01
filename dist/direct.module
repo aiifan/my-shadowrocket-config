@@ -1,5 +1,5 @@
 #!name=国内直连
-#!desc=自动聚合 | 策略 DIRECT | 规则 108719 条 | 更新 2027-01-01 | 明细见 dist/report.txt
+#!desc=自动聚合 | 策略 DIRECT | 规则 108720 条 | 更新 2027-01-01 | 明细见 dist/report.txt
 #!category=分流
 
 [Rule]
@@ -14271,6 +14271,7 @@ DOMAIN-SUFFIX,bestomro.com,DIRECT
 DOMAIN-SUFFIX,bestone.com,DIRECT
 DOMAIN-SUFFIX,bestone.vip,DIRECT
 DOMAIN-SUFFIX,bestopview.com,DIRECT
+DOMAIN-SUFFIX,bestpay.com.cn,DIRECT
 DOMAIN-SUFFIX,bestpay.net,DIRECT
 DOMAIN-SUFFIX,bestpeng.com,DIRECT
 DOMAIN-SUFFIX,bestqliang.com,DIRECT
