@@ -54,7 +54,9 @@ reject.module          bucket     OK        214502
         sha1 dadc9fbf3b69
     手工规则 0 条（源: build/lists/reject.list）
 
-main.conf              conf       OK            87
+main.conf              conf       OK            88
+
+main-whitelist.conf    conf       OK            86
 
 ---- 自动源 DOMAIN-KEYWORD 丢弃统计（铁律，防误杀；需要关键词规则请在 build/lists/ 手写） ----
     proxy.module: 7
@@ -219,4 +221,4 @@ main.conf              conf       OK            87
     - itigerup.com
     ...（仅列前 50）
 
-规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 头部注释。
+规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 与 main-whitelist.conf 头部注释。

@@ -40,7 +40,11 @@ import config  # noqa: E402
 CACHE_DIR = ROOT / ".cache"
 DIST_DIR = ROOT / "dist"
 BUCKETS_DIR = HERE / "buckets"
-CONF_TPL = HERE / "templates" / "main.conf.template"
+# 主配置模板 -> 产物名（多套并存，小火箭端二选一）
+CONF_TPLS = [
+    ("main.conf.template", "main.conf"),                    # 默认: 模块未命中走代理
+    ("main-whitelist.conf.template", "main-whitelist.conf"),  # 白名单: 模块未命中走直连
+]
 
 FAILURES = []
 WARNINGS = []
@@ -641,23 +645,24 @@ def _prefetch(inputs, fname, offline):
 _URL_TPL_RE = re.compile(r"\{\{URL::([^}\s]+)\}\}")
 
 
-def render_conf(available):
-    if not CONF_TPL.exists():
-        FAILURES.append("配置模板缺失: %s" % CONF_TPL)
+def render_conf(tpl_name, out_name, available):
+    tpl_path = HERE / "templates" / tpl_name
+    if not tpl_path.exists():
+        FAILURES.append("配置模板缺失: %s" % tpl_path)
         return None
 
     def repl(m):
         fname = m.group(1)
         if fname not in available:
-            FAILURES.append("[main.conf] 引用的产物未生成: " + fname)
+            FAILURES.append("[%s] 引用的产物未生成: %s" % (out_name, fname))
             return "ABOUT:MISSING:" + fname
         return url_for(fname)
 
-    out = CONF_TPL.read_text(encoding="utf-8")
+    out = tpl_path.read_text(encoding="utf-8")
     out = _URL_TPL_RE.sub(repl, out)
     leftovers = re.findall(r"\{\{[^}]*\}\}", out)
     if leftovers:
-        FAILURES.append("[main.conf] 模板占位符未识别: %s" % leftovers)
+        FAILURES.append("[%s] 模板占位符未识别: %s" % (out_name, leftovers))
     return out
 
 
@@ -733,7 +738,7 @@ def write_report(results, kw_drops, reject_domains, rules_by_file):
         lines.append("---- 失败 ----")
         lines += ["  [F] " + f for f in FAILURES]
         lines.append("")
-    lines.append("规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 头部注释。")
+    lines.append("规则数区间防线、URL 方案等见 build/config.py；小火箭导入步骤见 dist/main.conf 与 main-whitelist.conf 头部注释。")
     return "\n".join(lines)
 
 
@@ -900,7 +905,9 @@ def main(argv=None):
     print("== 规则聚合构建 ==")
     print("模式: %s   URL_SCHEME=%s" % ("offline" if args.offline else "online",
                                         config.URL_SCHEME))
-    print("订阅基址: %s" % url_for("main.conf"))
+    print("订阅基址:")
+    for _tpl, out_name in CONF_TPLS:
+        print("  %s -> %s" % (out_name, url_for(out_name)))
     DIST_DIR.mkdir(exist_ok=True)
 
     # 1) 规则桶（build/buckets/ 一桶一文件）
@@ -908,20 +915,24 @@ def main(argv=None):
     for b in buckets:
         build_bucket(b, args.offline)
 
-    # 2) 桶生成了但模板没引用 -> 提醒补 {{URL::新桶.module}}
-    if CONF_TPL.exists():
-        referenced = set(_URL_TPL_RE.findall(CONF_TPL.read_text(encoding="utf-8")))
-        for b in buckets:
-            if b["file"] not in referenced:
-                WARNINGS.append("桶 %s 已构建但模板未引用（小火箭里也需手动添加），"
-                                "请在 build/templates/main.conf.template 补 %s"
-                                % (b["file"], "{{URL::" + b["file"] + "}}"))
+    # 2) 桶生成了但模板没引用 -> 提醒补 {{URL::新桶.module}}（任一模板引用即算）
+    referenced = set()
+    for tpl_name, _out in CONF_TPLS:
+        tpl_path = HERE / "templates" / tpl_name
+        if tpl_path.exists():
+            referenced |= set(_URL_TPL_RE.findall(tpl_path.read_text(encoding="utf-8")))
+    for b in buckets:
+        if b["file"] not in referenced:
+            WARNINGS.append("桶 %s 已构建但模板未引用（小火箭里也需手动添加），"
+                            "请在 build/templates/ 各主配置模板补 %s"
+                            % (b["file"], "{{URL::" + b["file"] + "}}"))
 
-    # 3) 主配置
-    conf = render_conf(emitted | {"main.conf"})
-    if conf is not None:
-        write_lf(DIST_DIR / "main.conf", conf)
-        results.append(("main.conf", "conf", "OK", len(conf.splitlines()), []))
+    # 3) 主配置（多套并存，逐个渲染）
+    for tpl_name, out_name in CONF_TPLS:
+        conf = render_conf(tpl_name, out_name, emitted | {out_name})
+        if conf is not None:
+            write_lf(DIST_DIR / out_name, conf)
+            results.append((out_name, "conf", "OK", len(conf.splitlines()), []))
 
     # 报告（reject 桶域名单独提取；桶文件名 reject.module）
     reject_d = set()
@@ -930,7 +941,7 @@ def main(argv=None):
                     if r.startswith("DOMAIN-SUFFIX,")}
     # 构建全绿时清理 dist 里不再生成的残留（上游改版/配置瘦身后的旧产物）
     if not FAILURES:
-        keep = emitted | {"main.conf", "report.txt"}
+        keep = emitted | {_out for _t, _out in CONF_TPLS} | {"report.txt"}
         for old in sorted(DIST_DIR.iterdir()):
             if old.is_file() and old.name not in keep:
                 old.unlink()

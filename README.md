@@ -18,7 +18,9 @@ build/
 │   ├── direct.list           #   直连手工域名
 │   ├── proxy.list            #   代理手工域名
 │   └── reject.list           #   拦截手工域名
-└── templates/main.conf.template   # 主配置模板（{{URL::x.module}} 占位符）
+└── templates/                  # 主配置模板（多套并存，小火箭端二选一）
+    ├── main.conf.template          #   默认: 模块未命中走代理
+    └── main-whitelist.conf.template #   白名单: 模块未命中走直连
 dist/                         # 构建产物（提交入库，供手机远程订阅）
 .github/workflows/build.yml         # 每日构建 + 变更提交
 ```
@@ -41,10 +43,14 @@ dist/                         # 构建产物（提交入库，供手机远程订
 ## 使用方法（小火箭端）
 
 1. **首页** → 添加节点订阅并选中节点（PROXY 即指向它）
-2. **配置** → 右上角 + → 添加 main.conf（两套任选其一）：
+2. **配置** → 右上角 + → 添加主配置（两套方案二选一，每套各有 jsdelivr / raw 两个链接）：<br>
+   • `main.conf` 默认模式：模块未命中的域名走代理（外网站全通，未收录国内站会误走代理）<br>
+   • `main-whitelist.conf` 白名单模式：模块未命中的域名走直连（国内站全通，未收录外网站打不开时补 proxy.list）；**需把代理模块拖到直连模块上面**：
 
    - jsdelivr：`https://cdn.jsdelivr.net/gh/aiifan/my-shadowrocket-config@main/dist/main.conf`
    - raw 直链：`https://raw.githubusercontent.com/aiifan/my-shadowrocket-config/main/dist/main.conf`
+   - jsdelivr（白名单）：`https://cdn.jsdelivr.net/gh/aiifan/my-shadowrocket-config@main/dist/main-whitelist.conf`
+   - raw 直链（白名单）：`https://raw.githubusercontent.com/aiifan/my-shadowrocket-config/main/dist/main-whitelist.conf`
 
 3. **配置 → 模块** → 右上角 +，依次添加并启用，**顺序必须从上到下如下**（上 = 优先级高）：
 
@@ -66,8 +72,9 @@ dist/                         # 构建产物（提交入库，供手机远程订
    > main.conf 头部注释里嵌的是 jsdelivr 链接；想让生成产物改嵌 raw，
    > 把 build/config.py 的 URL_SCHEME 改为 "raw" 重跑构建即可。
 
-4. 分流逻辑：拦截 > iOS服务(推送+iCloud) > 直连 > 代理 > CN 的 IP 直连(GEOIP) > 其余走代理(FINAL)
-   想临时全代理 / 全直连，直接关闭对应模块即可。
+4. 分流逻辑（main.conf）：拦截 > iOS服务(推送+iCloud) > 直连 > 代理 > CN 的 IP 直连(GEOIP) > 其余走代理(FINAL)<br>
+   分流逻辑（main-whitelist.conf）：拦截 > iOS服务 > **代理** > 直连 > **其余走直连(FINAL)**（代理模块必须排在直连上面）
+   想临时全代理 / 全直连，直接关闭对应模块即可。两套配置可共用同一模块顺序（代理在上），差异仅 ~2% 灰色双收录域名。
 
 ## 构建与维护
 
@@ -79,7 +86,7 @@ python build/build.py --selftest  # 仅跑内置解析器自测
 
 - **改手工域名**：`build/lists/` 对应清单（每行一个域名，后缀语义；也可写 `类型,值` 带类型规则，策略自动=桶策略）
 - **改某桶上游/手工补充**：`build/buckets/` 对应文件（`UPSTREAMS` / `RULES_FILE`，桶内策略自动统一）
-- **改 General/DNS/兜底**：`build/templates/main.conf.template`
+- **改 General/DNS/兜底**：`build/templates/` 对应主配置模板（main.conf.template / main-whitelist.conf.template）
 - **加新策略桶**：复制 `buckets/direct.py` 改名并新建 `build/lists/<桶名>.list`（把 RULES_FILE 指向它）→ 模板头部【导入步骤】补一行同款引用 → 小火箭手动添加模块。构建会自动发现新桶，模板漏引用会有告警
 - 防线机制：每桶有 [下限,上限] 条数区间，上游改版导致桶空/残缺时构建失败而非发出坏模块；产物 LF / 无 BOM 字节校验；自动源 DOMAIN-KEYWORD 一律丢弃（关键词规则只能手写进 build/lists/ 清单，防误杀）
 

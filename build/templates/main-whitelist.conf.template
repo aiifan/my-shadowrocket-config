@@ -1,0 +1,86 @@
+# =====================================================================
+# 主配置(白名单模式)【源文件】—— 可编辑！改完执行: python build/build.py
+# 产物: dist/main-whitelist.conf（生成文件，勿直接编辑——每次构建都会覆盖）
+# 与 main.conf 二选一使用:
+#   main.conf          默认代理: 模块未命中的域名走代理（外网站全通）
+#   main-whitelist.conf 白名单: 默认直连: 模块未命中的域名走直连（国内站全通）
+# ---------------------------------------------------------------------
+# 白名单模式分流: 只有代理模块收录的域名才走代理，其余一律直连。
+# 适合国内办公/运维为主的使用方式: 客户门户、政务、企业内网等公共清单
+# 不收录的国内站不再被 FINAL 误送去代理。
+# 代价: 未被代理模块收录的外网站会直连（打不开时临时开全局代理，
+# 或把域名写进 build/lists/proxy.list，一次添加长期有效）。
+# ---------------------------------------------------------------------
+# 单节点模式: 策略只有 DIRECT/PROXY/REJECT，PROXY = 首页当前选中的节点
+# 【导入步骤】
+#   1. 小火箭首页 -> 添加订阅并选中节点（PROXY 即指向它）
+#   2. 配置 -> 右上角 + -> 粘贴本配置地址:
+#      {{URL::main-whitelist.conf}}
+#   3. 配置 -> 模块 -> 右上角 +，依次添加下面这些并启用:
+#      （模块顺序全局生效，与 main.conf 共用；两套配置可共用同一顺序）
+#      ① 拦截:           {{URL::reject.module}}      ← 最上
+#      ② iOS 服务:        {{URL::ios.module}}         ← 推送(APNs)+iCloud
+#      ③ 代理:           {{URL::proxy.module}}       ← 白名单模式必须排在直连上面!
+#      ④ 国内直连:       {{URL::direct.module}}      ← 最下
+# 【分流逻辑】
+#   ①拦截 > ②iOS服务 > ③代理(白名单) > ④直连 > FINAL 直连
+#   代理模块在前 = 白名单语义: 代理/直连都收录的灰色域名按代理处理
+#   （与 main.conf 共用"代理在前"的顺序也可用，差异仅这 ~2% 灰色域名）
+#   想临时全代理/全直连，直接关掉对应模块即可
+# 【日常维护】
+#   - 新外网站直连打不开 -> build/lists/proxy.list 加一行，重跑构建
+#   - 新国内域名被误代理(理论不会，FINAL 已直连) -> direct.list 兜个底也行
+#   - 产物无时间戳：上游无变化 CI 不产生新提交；jsdelivr 约 12h 缓存
+# =====================================================================
+
+[General]
+# 旁路系统进程，避免推送通知延迟
+bypass-system = true
+# 这些域名/网段由 TUN 直接处理不走代理；银行类 App 拒绝运行时也可在此追加
+# *.local=mDNS 本地域 / *.home.arpa=RFC8375 家庭网络域(光猫/Mesh 设备名)，两者均须系统 DNS 解析
+skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local, *.home.arpa, captive.apple.com, *.ccb.cn, *.ccb.com.cn, *.ccb.com, *.abchina.com.cn
+# TUN 模式旁路网段（保留网/CGN/组播等，防止内网流量被误接管）
+tun-excluded-routes = 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32, 239.255.255.250/32
+# DNS 分工: 直连域名走系统 DNS（dns-direct-system，见下）——连家庭 WiFi 时用局域网 DNS，
+#   内网域名才能解析到内网地址；蜂窝/其他 WiFi 则用 DHCP 下发的 DNS。
+#   代理类域名由节点远端解析，不经过本地；dns-server 只剩节点域名解析等少量本地用途，
+#   必须本地直连可达——家宽实测 1.1.1.1 / 1.0.0.1 的 DoH(443) 全部超时，是此前断网事故的元凶；
+#   1.1.1.1:53 明文可达，但查询经 Cloudflare 出境解析，国内站会被调度到海外 CDN 边缘，同样不适用。
+#   Cloudflare 方案不可用，用国内 DoH 优先 + 明文兜底（与最初版本一致）。
+dns-server = https://doh.pub/dns-query, https://dns.alidns.com/dns-query, 223.5.5.5, 119.29.29.29
+# 备用DNS。覆写 DNS 查询失败或超过2秒时回退；system 表示回退到系统 DNS。
+fallback-dns-server = system
+# DNS 劫持：App 硬编码 8.8.8.8/8.8.4.4 发的查询会被接管进上面的 DNS 分工，
+#   否则这类查询绕过规则、直连域名和代理域名都分不清。
+hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+# 启用IPv6支持。false表示不启用，true表示启用
+ipv6 = true
+# 首选IPv6。优先向IPv6的DNS服务器查询AAAA记录，优先使用AAAA记录。false表示不启用。
+prefer-ipv6 = false 
+# 直连的域名类规则使用系统 DNS 查询（当前 WiFi/蜂窝经 DHCP 拿到的 DNS）。
+#   代理类域名不在本地解析、由代理服务器远端解析，所以不需要本地公共 DNS 兜底。
+dns-direct-system = true
+# 直连域名解析失败后不改走代理，避免内网域名被送去远端解析出公网结果。
+dns-direct-fallback-proxy = false
+# ping数据包自动回复。
+icmp-auto-reply = true
+# 不开启时，REJECT策略默认只有在配置模式下生效。开启后，可以令该策略在其他全局路由模式下都生效。
+always-reject-url-rewrite = false
+# 私有IP应答。如果不启用该选项，域名解析返回私有IP，Shadowrocket会认为该域名被劫持而强制使用代理。
+private-ip-answer = true
+# 当UDP流量匹配到规则里不支持UDP转发的节点策略时重新选择回退行为，可选行为包括DIRECT、REJECT。DIRECT表示直连转发UDP流量，REJECT表示拒绝转发UDP流量。
+udp-policy-not-supported-behaviour = REJECT
+
+[Rule]
+# ---------- 局域网/保留网段（内网与运维流量永不进代理） ----------
+IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+# ---------- 兜底: 模块都没命中的流量一律直连（白名单模式核心） ----------
+# 未被代理模块收录的域名（含客户门户、政务、企业内网等公共清单不收的国内站）
+# 全部直连、走系统 DNS 就近解析，不再被送去代理;
+# 代价: 未被收录的外网站同样直连，打不开时补 build/lists/proxy.list。
+FINAL,DIRECT
