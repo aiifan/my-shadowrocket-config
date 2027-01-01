@@ -52,6 +52,10 @@ dist/                         # 构建产物（提交入库，供手机远程订
    - jsdelivr（白名单）：`https://cdn.jsdelivr.net/gh/aiifan/my-shadowrocket-config@main/dist/main-whitelist.conf`
    - raw 直链（白名单）：`https://raw.githubusercontent.com/aiifan/my-shadowrocket-config/main/dist/main-whitelist.conf`
 
+   > **模块精简规则**：兜底策略已含某桶的策略时，该模块可省——<br>
+   > 白名单配置（FINAL 直连）→ 直连模块可省，只留 拦截 / iOS / 代理 三件，省 10.8 万条规则匹配；<br>
+   > 默认配置（FINAL 代理）→ 代理模块可省，但去掉后已收录外站会先本地解析走 GEOIP 判定，建议保留。
+
 3. **配置 → 模块** → 右上角 +，依次添加并启用，**顺序必须从上到下如下**（上 = 优先级高）：
 
    - 拦截模块

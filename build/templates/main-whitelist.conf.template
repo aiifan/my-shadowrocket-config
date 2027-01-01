@@ -18,10 +18,12 @@
 #      {{URL::main-whitelist.conf}}
 #   3. 配置 -> 模块 -> 右上角 +，依次添加下面这些并启用:
 #      （模块顺序全局生效，与 main.conf 共用；两套配置可共用同一顺序）
-#      ① 拦截:           {{URL::reject.module}}      ← 最上
-#      ② iOS 服务:        {{URL::ios.module}}         ← 推送(APNs)+iCloud
-#      ③ 代理:           {{URL::proxy.module}}       ← 白名单模式必须排在直连上面!
-#      ④ 国内直连:       {{URL::direct.module}}      ← 最下
+#      ① 拦截:           {{URL::reject.module}}      ← 最上，必需
+#      ② iOS 服务:        {{URL::ios.module}}         ← 推送(APNs)+iCloud，必需
+#      ③ 代理:           {{URL::proxy.module}}       ← 白名单核心，必需
+#      ④ 国内直连(可省): {{URL::direct.module}}      ← 最下
+#      说明: 本配置 FINAL 已是直连，直连模块命中也只是 DIRECT，结果完全相同，
+#            停用它可省 10.8 万条规则的匹配开销；留着也无害（与默认配置共用同一套模块）
 # 【分流逻辑】
 #   ①拦截 > ②iOS服务 > ③代理(白名单) > ④直连 > FINAL 直连
 #   代理模块在前 = 白名单语义: 代理/直连都收录的灰色域名按代理处理
