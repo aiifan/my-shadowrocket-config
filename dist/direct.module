@@ -1,5 +1,5 @@
 #!name=国内直连
-#!desc=自动聚合 | 策略 DIRECT | 规则 108720 条 | 更新 2027-01-01 | 明细见 dist/report.txt
+#!desc=自动聚合 | 策略 DIRECT | 规则 108720 条 | 更新 2027-01-02 | 明细见 dist/report.txt
 #!category=分流
 
 [Rule]
